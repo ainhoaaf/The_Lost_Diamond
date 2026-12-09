@@ -50,7 +50,11 @@ SCREEN_REASONS = {
     REASON_UNKNOWN_UID: "Unknown tag",
 }
 
-TOKEN_SOUNDS = {"diamond": "diamond", "horseshoe": "horseshoe"}
+def published_token(token: str | None) -> str | None:
+    """The base only receives the token name. It decides when a token is off."""
+    if token is not None and token.endswith("_off"):
+        return token[: -len("_off")]
+    return token
 
 
 def _now_ms() -> int:
@@ -296,17 +300,13 @@ class MqttAdapter:
             self._disarm_idle()
 
     def _land(self, player: str, outcome: Any) -> None:
-        self._token = outcome.token
+        self._token = published_token(outcome.token)
         if outcome.won or self.game.winner() is not None:
             self._finished = True
             self._disarm_idle()
             self._display(player, f"{player} wins!")
-        elif outcome.extra_roll:
-            self._display(player, f"Token: {outcome.token}. Roll again")
         else:
-            self._display(player, f"Token: {outcome.token}. Next: {outcome.next_player}")
-        if outcome.token in TOKEN_SOUNDS:
-            self._buzz(TOKEN_SOUNDS[outcome.token])
+            self._display(player, self._token or "")
         for skipped in outcome.skipped:
             self._display(skipped, f"Shipwreck. Next: {outcome.next_player}")
 
@@ -347,8 +347,7 @@ class MqttAdapter:
         self._hurried = False
 
     def _display(self, line1: str, line2: str) -> None:
-        diamond = self.game.status().diamond_found if self.started else False
-        self.publisher.publish(topics.STATION_DISPLAY, codec.display(line1, line2, diamond=diamond))
+        self.publisher.publish(topics.STATION_DISPLAY, codec.display(line1, line2))
 
     def _buzz(self, pattern: str) -> None:
         self.publisher.publish(topics.STATION_BUZZER, codec.buzzer(pattern))

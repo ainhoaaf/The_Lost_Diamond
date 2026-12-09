@@ -399,8 +399,9 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(status["remaining"], 0)
         self.assertEqual(status["phase"], "playing")
         self.assertEqual(game.rolls, 0)
-        self.assertEqual(outbox.screen(), ["Player_1 | Token: diamond. Next: Player_2"])
-        self.assertEqual(outbox.sounds(), ["diamond"])
+        self.assertEqual(outbox.screen(), ["Player_1 | diamond"])
+        self.assertFalse(outbox.of(topics.STATION_DISPLAY)[-1]["body"]["diamond"])
+        self.assertEqual(outbox.sounds(), [])
 
     def test_extra_roll_happens_without_a_button(self) -> None:
         game = LobbyGame()
@@ -415,7 +416,7 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(statuses[-1]["movements"], 2)
         self.assertEqual(statuses[-1]["remaining"], 2)
         self.assertIsNone(statuses[-1]["token"])
-        self.assertEqual(outbox.screen(), ["Player_1 | Token: coin. Roll again", "Player_1 | Roll: 2"])
+        self.assertEqual(outbox.screen(), ["Player_1 | coin", "Player_1 | Roll: 2"])
 
     def test_a_win_finishes_the_phase(self) -> None:
         game = LobbyGame()
@@ -430,6 +431,15 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(outbox.screen()[-1], "Player_1 | Player_1 wins!")
         adapter.on_message(topics.STATION_BUTTON, _button())
         self.assertEqual(game.rolls, 0)
+
+    def test_a_switched_off_token_is_published_by_its_name(self) -> None:
+        game = LobbyGame()
+        game.scripted = _landed("pirate_off", cell="C2")
+        adapter, outbox = _seat(game)
+        adapter.on_message(topics.player_move("Player_1"), _move("4", cell="C2"))
+        self.assertEqual(outbox.of(topics.GAME_STATUS)[-1]["body"]["token"], "pirate")
+        self.assertEqual(outbox.screen(), ["Player_1 | pirate"])
+        self.assertFalse(outbox.of(topics.STATION_DISPLAY)[-1]["body"]["diamond"])
 
 
 class IdleTest(unittest.TestCase):
@@ -516,7 +526,7 @@ class RealGameTest(unittest.TestCase):
         status = self.outbox.of(topics.GAME_STATUS)[-1]["body"]
         self.assertEqual((status["current_player"], status["current_mac"]), ("Player_2", MACS[1]))
         self.assertEqual(status["token"], "blank")
-        self.assertIn("Player_1 | Token: blank. Next: Player_2", self.outbox.screen())
+        self.assertIn("Player_1 | blank", self.outbox.screen())
 
     def test_engine_rejections_reach_the_meeple_and_the_screen(self) -> None:
         self.press(1)

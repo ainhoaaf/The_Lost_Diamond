@@ -84,7 +84,7 @@ Todos los cuerpos son JSON. El prefijo de los topics es `lostdiamond/`.
 {"event_id": "9", "player_id": "", "timestamp": 1710000009, "action": "button", "pressed": true}
 ```
 
-`Station/display`, el PC. QoS 0, no retenido. `diamond` es verdadero cuando el diamante ya salió. `line2` sale en inglés, tal como lo publica el controlador:
+`Station/display`, el PC. QoS 0, no retenido. `diamond` se publica siempre a falso: la base decide si el diamante ya salió. Cuando se revela una ficha, `line2` es solo su nombre, también si en el juego está apagada (`pirate_off` se publica como `pirate`). El resto de `line2` sale en inglés:
 
 | `line2` | Cuándo |
 |---|---|
@@ -95,8 +95,8 @@ Todos los cuerpos son JSON. El prefijo de los topics es `lostdiamond/`.
 | `Cell taken` | hay otro meeple en esa casilla |
 | `Press the button` | mueven sin haber tirado |
 | `Unknown tag` | el UID no está en el mapa |
-| `Token: blank. Next: Player_2` | se acabaron los pasos |
-| `Token: coin. Roll again` | la moneda da otra tirada |
+| `blank` | se acabaron los pasos y la ficha es blanca |
+| `diamond`, `pirate`, `horseshoe`, `coin` o `shipwreck` | la ficha revelada, con su nombre, aunque esté apagada |
 | `Shipwreck. Next: Player_2` | a ese jugador se le salta el turno |
 | `Player_1 wins!` | alguien ha llegado a una casa con el diamante o la herradura |
 
